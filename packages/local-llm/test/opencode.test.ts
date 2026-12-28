@@ -16,6 +16,8 @@ import { Breaker } from "../src/breaker";
 import {
 	configProblem,
 	gateProblem,
+	loadedLists,
+	OPENCODE_TESTED_VERSION,
 	type OpenCodeCallResult,
 	type OpenCodeCatalog,
 	type OpenCodeModelEntry,
@@ -41,6 +43,37 @@ import { SpendRecorder } from "./spend-recorder";
 
 const SHA = "abe4d88594bffb12b364375b8a6732d2d1f7a977195ed1a35c5c76f8e89c9e0e";
 
+describe("the model list", () => {
+	const steps = (counts: [number, number][]) => {
+		let at = 0;
+		return async () => {
+			const [p, m] = counts[Math.min(at++, counts.length - 1)] ?? [0, 0];
+			return { providers: Array(p).fill("p"), models: Array(m).fill("m") };
+		};
+	};
+
+	it("waits while OpenCode is still loading it", async () => {
+		const read = steps([
+			[0, 0],
+			[1, 0],
+			[1, 4],
+			// The same twice, and still not all of it.
+			[1, 4],
+			[2, 9],
+		]);
+		const out = await loadedLists(read, { everyMs: 5, quietMs: 100 });
+		expect([out.providers.length, out.models.length]).toEqual([2, 9]);
+	});
+
+	it("gives up on a list that stays empty", async () => {
+		const out = await loadedLists(steps([[0, 0]]), {
+			everyMs: 1,
+			timeoutMs: 20,
+		});
+		expect(out).toEqual({ providers: [], models: [] });
+	});
+});
+
 describe("the version gate", () => {
 	it("reads the version OpenCode prints", () => {
 		expect(parseOpenCodeVersion("opencode v2.2.5\n")).toBe("2.2.5");
@@ -48,10 +81,20 @@ describe("the version gate", () => {
 		expect(parseOpenCodeVersion("garbage")).toBeNull();
 	});
 
-	it("passes only the tested version and build", () => {
+	it("installs a version it accepts", () => {
+		expect(gateProblem(OPENCODE_TESTED_VERSION, "", "darwin-arm64")).toMatch(
+			/not the tested build/,
+		);
+	});
+
+	it("passes only the tested versions and builds", () => {
 		expect(gateProblem("2.2.5", SHA, "darwin-arm64")).toBeNull();
+		// A tested build's hash under another tested version is not that build.
+		expect(gateProblem("2.6.7", SHA, "darwin-arm64")).toMatch(
+			/not the tested build/,
+		);
 		expect(gateProblem("2.2.6", SHA, "darwin-arm64")).toMatch(
-			/not the tested 2\.2\.5/,
+			/version 2\.2\.6 is not the tested/,
 		);
 		expect(gateProblem("2.2.5", "0".repeat(64), "darwin-arm64")).toMatch(
 			/not the tested build/,

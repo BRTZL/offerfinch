@@ -134,55 +134,63 @@ macDescribe("codex-subscription boundary, production layers", () => {
 				);
 		}, 90_000);
 
-	it("offers only the tested, inert tools and loads no instructions or tools of the user's", async () => {
-		const model = await fakeResponses(() => [assistantMessage('{"ok":true}')]);
-		try {
-			const result = await runCodexTurn({
-				binary,
-				auth: { type: "capture", baseUrl: model.baseUrl },
-				system: "SYSTEM-MARK",
-				prompt: "PROMPT-MARK",
-				outputSchema: {
-					type: "object",
-					properties: { ok: { type: "boolean" } },
-					required: ["ok"],
-					additionalProperties: false,
-				},
-				timeoutMs: 60_000,
-			});
-			expect(result.status).toBe("completed");
-			expect(result.toolAttempt).toBeNull();
-			expect(result.boundary).toBeNull();
-			expect(result.text).toBe('{"ok":true}');
-			const [post] = model.posts();
-			const body = post?.body ?? {};
-			const input: WireJson[] = body.input ?? [];
-			const tools = input
-				.filter((i) => i.type === "additional_tools")
-				.flatMap((i): WireJson[] => i.tools)
-				.flatMap((ns) =>
-					(ns.tools as WireJson[]).map((t) => `${ns.name}.${t.name}`),
+	// Codex offers some tools only on some models, so each generation is read off the wire.
+	it.each(["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-sol"])(
+		"offers only the tested, inert tools and loads no instructions or tools of the user's on %s",
+		async (name) => {
+			const model = await fakeResponses(() => [
+				assistantMessage('{"ok":true}'),
+			]);
+			try {
+				const result = await runCodexTurn({
+					binary,
+					model: name,
+					auth: { type: "capture", baseUrl: model.baseUrl },
+					system: "SYSTEM-MARK",
+					prompt: "PROMPT-MARK",
+					outputSchema: {
+						type: "object",
+						properties: { ok: { type: "boolean" } },
+						required: ["ok"],
+						additionalProperties: false,
+					},
+					timeoutMs: 60_000,
+				});
+				expect(result.status).toBe("completed");
+				expect(result.toolAttempt).toBeNull();
+				expect(result.boundary).toBeNull();
+				expect(result.text).toBe('{"ok":true}');
+				const [post] = model.posts();
+				const body = post?.body ?? {};
+				const input: WireJson[] = body.input ?? [];
+				const tools = input
+					.filter((i) => i.type === "additional_tools")
+					.flatMap((i): WireJson[] => i.tools)
+					.flatMap((ns) =>
+						(ns.tools as WireJson[]).map((t) => `${ns.name}.${t.name}`),
+					);
+				expect(
+					tools.every((t: string) => CODEX_EXPECTED_TOOLS.includes(t)),
+				).toBe(true);
+				expect(body.tools ?? []).toEqual([]);
+				expect(body.text?.format).toMatchObject({
+					type: "json_schema",
+					strict: true,
+				});
+				const developer = JSON.stringify(
+					input.filter((i) => i.role === "developer"),
 				);
-			expect(tools.every((t: string) => CODEX_EXPECTED_TOOLS.includes(t))).toBe(
-				true,
-			);
-			expect(body.tools ?? []).toEqual([]);
-			expect(body.text?.format).toMatchObject({
-				type: "json_schema",
-				strict: true,
-			});
-			const developer = JSON.stringify(
-				input.filter((i) => i.role === "developer"),
-			);
-			expect(developer).toContain("SYSTEM-MARK");
-			// No AGENTS.md or other instruction file of the user's.
-			expect(developer).not.toMatch(
-				/AGENTS\.md instructions|<user_instructions>/,
-			);
-		} finally {
-			await model.close();
-		}
-	}, 90_000);
+				expect(developer).toContain("SYSTEM-MARK");
+				// No AGENTS.md or other instruction file of the user's.
+				expect(developer).not.toMatch(
+					/AGENTS\.md instructions|<user_instructions>/,
+				);
+			} finally {
+				await model.close();
+			}
+		},
+		90_000,
+	);
 });
 
 macDescribe("codex-subscription keeps nothing on disk", () => {

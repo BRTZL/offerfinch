@@ -83,13 +83,14 @@ the one asked for. Pause classification (usage limit, logged out) reads the stru
 not the text. Canary tests (sentences and bare identifiers) run each path through `MeteredLlm`
 and check the recorded rows and logs.
 
-### OpenCode recipe (2.2.5)
+### OpenCode recipe
 
 From [research/opencode-v2-lockdown.md](research/opencode-v2-lockdown.md) and
 [research/opencode-v2-shared-login.md](research/opencode-v2-shared-login.md):
 
 1. Version gate before `serve` (it opens the user's DB): `opencode --version` with a private data
-   home, plus the binary's sha256, against a tested allowlist (`2.2.5`). Refuse anything else.
+   home, plus the binary's sha256, against a tested allowlist (`2.2.5`, `2.4.3`, `2.6.7`; the boundary test
+   passes on each). Refuse anything else.
 2. Env from the allowlist; `XDG_DATA_HOME` is the user's real data home (login in place);
    `HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, `TMPDIR` and cwd in a stable
    private root; all `OPENCODE_DISABLE_*` switches; `OPENCODE_LOG_LEVEL=ERROR`;

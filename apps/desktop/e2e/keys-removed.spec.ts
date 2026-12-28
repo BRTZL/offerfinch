@@ -43,10 +43,10 @@ test("API key steps get a model at start, and the notice shows once", async () =
 		);
 		// Filled from Claude, signed in: its default for each step.
 		await expect(page.getByTestId("role-tailoring-mode")).toHaveText(
-			/Sonnet 5\.5/,
+			/Sonnet 5\.6/,
 			{ timeout: 30_000 },
 		);
-		await expect(page.getByTestId("role-claims-mode")).toHaveText(/Opus 5\.5/);
+		await expect(page.getByTestId("role-claims-mode")).toHaveText(/Opus 5\.6/);
 		if (process.env.KEYS_SHOT)
 			await page.screenshot({ path: process.env.KEYS_SHOT });
 		await page.getByTestId("keys-removed-dismiss").click();

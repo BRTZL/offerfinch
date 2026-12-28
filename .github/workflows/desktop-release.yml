@@ -220,7 +220,7 @@ jobs:
       - name: Install the tested Codex CLI
         run: |
           mkdir -p "$RUNNER_TEMP/codex-tests"
-          pnpm --dir "$RUNNER_TEMP/codex-tests" add @openai/codex@0.166.0 --ignore-scripts
+          pnpm --dir "$RUNNER_TEMP/codex-tests" add @openai/codex@0.180.0 --ignore-scripts
           node scripts/codex-test-path.mjs "$RUNNER_TEMP/codex-tests/node_modules" >> "$GITHUB_PATH"
       - name: Unit tests
         run: pnpm --filter @offerfinch/local-llm --filter @offerfinch/desktop test

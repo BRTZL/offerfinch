@@ -18,8 +18,30 @@ const ANTHROPIC =
 	"Anthropic model table (claude-api skill, cached 2026-10-06; live: https://platform.claude.com/docs/en/about-claude/pricing)";
 const OPENAI =
 	"https://developers.openai.com/api/docs/pricing, standard tier, short context (fetched 2026-10-31)";
+const ANTHROPIC_2026_12 =
+	"https://platform.claude.com/docs/en/about-claude/pricing (fetched 2026-12-28)";
+const OPENAI_2026_12 =
+	"https://developers.openai.com/api/docs/pricing, standard tier, short context (fetched 2026-12-28)";
 
 const MODEL_PRICES: Record<string, ModelPrice> = {
+	"claude-fable-5-2": {
+		input: 8,
+		cachedInput: 0.2,
+		output: 40,
+		source: ANTHROPIC_2026_12,
+	},
+	"claude-opus-5-6": {
+		input: 4,
+		cachedInput: 0.2,
+		output: 20,
+		source: ANTHROPIC_2026_12,
+	},
+	"claude-sonnet-5-6": {
+		input: 2,
+		cachedInput: 0.1,
+		output: 10,
+		source: ANTHROPIC_2026_12,
+	},
 	"claude-fable-5-1": {
 		input: 10,
 		cachedInput: 0.25,
@@ -46,6 +68,27 @@ const MODEL_PRICES: Record<string, ModelPrice> = {
 		output: 0.5,
 		maxInputTokens: 100_000,
 		source: ANTHROPIC,
+	},
+	"gpt-6.3-astra": {
+		input: 8,
+		cachedInput: 0.4,
+		output: 40,
+		maxInputTokens: 272_000,
+		source: OPENAI_2026_12,
+	},
+	"gpt-6.2-astra": {
+		input: 8,
+		cachedInput: 0.4,
+		output: 40,
+		maxInputTokens: 272_000,
+		source: OPENAI_2026_12,
+	},
+	"gpt-6.2-sol": {
+		input: 2,
+		cachedInput: 0.1,
+		output: 10,
+		maxInputTokens: 272_000,
+		source: OPENAI_2026_12,
 	},
 	"gpt-6-astra": {
 		input: 10,

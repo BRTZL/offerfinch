@@ -44,7 +44,7 @@ import { readOpenCodeCredentials, type ScrubResult } from "./opencode-db";
 import { type RelayLog, startRelay } from "./opencode-relay";
 
 /**
- * OpenCode as a model provider (docs/model-providers.md, "OpenCode recipe (2.2.5)"): one
+ * OpenCode as a model provider (docs/model-providers.md, "OpenCode recipe"): one
  * `opencode serve --stdio --port 0` per call on the user's own OpenCode login in place
  * (`XDG_DATA_HOME` is theirs), everything else in a stable private root, locked down by config,
  * checked before the prompt, through a single-request relay, and scrubbed from the user's
@@ -53,8 +53,8 @@ import { type RelayLog, startRelay } from "./opencode-relay";
 
 const OPENCODE = "opencode";
 
-/** The OpenCode version every proof (research notes, boundary test) was made on. */
-export const OPENCODE_TESTED_VERSION = "2.2.5";
+/** The newest OpenCode version the boundary test passed on: the one to install. */
+export const OPENCODE_TESTED_VERSION = "2.6.7";
 
 /**
  * The tested binaries, by version and platform: the sha256 of the `opencode` executable. A
@@ -65,6 +65,14 @@ const OPENCODE_TESTED_BINARIES: Record<string, Record<string, string>> = {
 	"2.2.5": {
 		"darwin-arm64":
 			"abe4d88594bffb12b364375b8a6732d2d1f7a977195ed1a35c5c76f8e89c9e0e",
+	},
+	"2.4.3": {
+		"darwin-arm64":
+			"2e6df47d81d3e5783a4d559ae9d502efe6f62c0a29a9497daa931106366c10f8",
+	},
+	"2.6.7": {
+		"darwin-arm64":
+			"c9590fb67689521185e5f7d640c34ac40a7bde4a4cd5bc11aefb5c73d78e2edc",
 	},
 };
 
@@ -645,6 +653,37 @@ export interface OpenCodeCatalog {
 }
 
 /**
+ * OpenCode 2.4 and later answer before their lists are loaded: empty at first, then filled
+ * source by source (measured: about 0.1 s apart). Reads until neither list has grown for
+ * `quietMs`, or `timeoutMs` has passed (then what there is).
+ */
+export async function loadedLists<P, M>(
+	read: () => Promise<{ providers: P[]; models: M[] }>,
+	{ timeoutMs = 10_000, everyMs = 200, quietMs = 1_000 } = {},
+): Promise<{ providers: P[]; models: M[] }> {
+	const deadline = Date.now() + timeoutMs;
+	let last = await read();
+	let changedAt = Date.now();
+	while (Date.now() < deadline) {
+		await new Promise((resolve) => setTimeout(resolve, everyMs));
+		const next = await read();
+		if (
+			next.providers.length !== last.providers.length ||
+			next.models.length !== last.models.length
+		)
+			changedAt = Date.now();
+		last = next;
+		if (
+			next.providers.length > 0 &&
+			next.models.length > 0 &&
+			Date.now() - changedAt >= quietMs
+		)
+			break;
+	}
+	return last;
+}
+
+/**
  * The models OpenCode offers on the user's login, with prices and effort variants: `GET
  * /api/model` and `/api/provider` on the same locked-down server a call uses (2.2.5 has no
  * `opencode models --verbose`; plain `opencode models` attaches to the user's background
@@ -703,20 +742,18 @@ export async function listOpenCodeCatalog(input: {
 			variants?: { id: string }[];
 			cost?: OpenCodeCatalogModel["cost"];
 		};
-		const providers = await serve.request<{ data?: ProviderRow[] }>(
-			"GET",
-			"/api/provider",
-		);
-		const models = await serve.request<{ data?: ModelRow[] }>(
-			"GET",
-			"/api/model",
-		);
-		const bySource = new Map(
-			(providers.body?.data ?? []).map((p) => [p.id, p] as const),
-		);
+		const { providers, models } = await loadedLists(async () => ({
+			providers:
+				(await serve.request<{ data?: ProviderRow[] }>("GET", "/api/provider"))
+					.body?.data ?? [],
+			models:
+				(await serve.request<{ data?: ModelRow[] }>("GET", "/api/model")).body
+					?.data ?? [],
+		}));
+		const bySource = new Map(providers.map((p) => [p.id, p] as const));
 		return {
 			version: gate.version,
-			models: (models.body?.data ?? []).map((m) => {
+			models: models.map((m) => {
 				const source = bySource.get(m.providerID);
 				return {
 					source: m.providerID,

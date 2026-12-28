@@ -40,7 +40,7 @@ test("both signed in: Claude takes every step by itself, all set, one chirp", as
 				"signed-in",
 			);
 			await expect(page.getByTestId(`setup-cli-${id}`)).toContainText(
-				"3 models",
+				"6 models",
 			);
 		}
 		// OpenCode and Gemini are listed too, not installed.
@@ -54,9 +54,9 @@ test("both signed in: Claude takes every step by itself, all set, one chirp", as
 		await expect.poll(async () => (await chirps(app)).length).toBe(1);
 		await expect(page.getByTestId("subscription-terms")).toBeVisible();
 		// Starting models: filled from what was found.
-		await expect(roleMode(page, "scoring")).toHaveText(/Opus 5\.5/);
-		await expect(roleMode(page, "tailoring")).toHaveText(/Sonnet 5\.5/);
-		await expect(roleMode(page, "claims")).toHaveText(/Opus 5\.5/);
+		await expect(roleMode(page, "scoring")).toHaveText(/Opus 5\.6/);
+		await expect(roleMode(page, "tailoring")).toHaveText(/Sonnet 5\.6/);
+		await expect(roleMode(page, "claims")).toHaveText(/Opus 5\.6/);
 		// Any model may do any step: Codex can check Claude's drafts.
 		await roleMode(page, "claims").click();
 		await page.getByTestId("role-claims-codex:").click();
@@ -154,9 +154,9 @@ test("a choice already made is kept when setup is checked again", async () => {
 		await expect(allSet(page)).toHaveAttribute("data-all-set", "true", {
 			timeout: 30_000,
 		});
-		await expect(roleMode(page, "scoring")).toHaveText(/Opus 5\.5/);
+		await expect(roleMode(page, "scoring")).toHaveText(/Opus 5\.6/);
 		await expect(roleMode(page, "tailoring")).toHaveText(/Test models/);
-		await expect(roleMode(page, "claims")).toHaveText(/Opus 5\.5/);
+		await expect(roleMode(page, "claims")).toHaveText(/Opus 5\.6/);
 		expect(errors).toEqual([]);
 	} finally {
 		await app.close();
@@ -185,10 +185,10 @@ test("a plan chosen before, then signed out: the choice stays, not all set, the 
 		);
 		// The choice is the user's: still Claude for every step, shown as not available now.
 		await expect(roleMode(page, "scoring")).toHaveText(
-			/Opus 5\.5 \(not available now\)/,
+			/Opus 5\.6 \(not available now\)/,
 		);
 		await expect(roleMode(page, "tailoring")).toHaveText(
-			/Sonnet 5\.5 \(not available now\)/,
+			/Sonnet 5\.6 \(not available now\)/,
 		);
 		expect(errors).toEqual([]);
 	} finally {

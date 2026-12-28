@@ -139,7 +139,7 @@ function version(
 /** Pinned SDK's bundled CLI, the one the boundary tests ran against. */
 const CLAUDE_TESTED = "2.1.315";
 /** The Codex CLI version the layer tests ran against. */
-const CODEX_TESTED = "0.166.0";
+const CODEX_TESTED = "0.180.0";
 
 type FromHost =
 	| { t: "ready" }
@@ -403,8 +403,11 @@ export interface ManagedProvider {
 	signIn(): Promise<CliState>;
 }
 
-/** Claude's models on the plan: the defaults the steps use, and Haiku. */
+/** Claude's models on the plan, newest first; Opus 5.6 and Sonnet 5.6 are the steps' defaults. */
 const CLAUDE_MODELS: ModelInfo[] = [
+	["claude-fable-5-2", "Claude Fable 5.2"],
+	["claude-opus-5-6", "Claude Opus 5.6"],
+	["claude-sonnet-5-6", "Claude Sonnet 5.6"],
 	["claude-opus-5-5", "Claude Opus 5.5"],
 	["claude-sonnet-5-5", "Claude Sonnet 5.5"],
 	["claude-haiku-5-5", "Claude Haiku 5.5"],
@@ -423,6 +426,9 @@ const CLAUDE_MODELS: ModelInfo[] = [
  */
 const CODEX_MODELS: ModelInfo[] = [
 	["", "Codex account default"],
+	["gpt-6.3-astra", "GPT-6.3 Astra"],
+	["gpt-6.2-astra", "GPT-6.2 Astra"],
+	["gpt-6.2-sol", "GPT-6.2 Sol"],
 	["gpt-6.1-sol", "GPT-6.1 Sol"],
 	["gpt-6.1-terra", "GPT-6.1 Terra"],
 ].map(([id, name]) => ({

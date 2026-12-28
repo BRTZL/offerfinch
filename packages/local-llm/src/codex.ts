@@ -41,7 +41,7 @@ import { codexUsageSnapshot } from "./plan-usage";
 export const CODEX_SUBSCRIPTION = "codex-subscription";
 
 /** The codex-cli version every boundary test in `test/codex-*.test.ts` was proven on. */
-export const CODEX_TESTED_VERSION = "0.166.0";
+export const CODEX_TESTED_VERSION = "0.180.0";
 
 /**
  * Feature flags turned off: every one that adds a tool, outside context, a background process
@@ -110,7 +110,7 @@ export function codexProviderConfig(baseUrl: string): string[] {
 }
 
 /**
- * The tools Codex 0.166.0 still lists with the lockdown on (measured on the wire, see
+ * The tools Codex 0.166.0 to 0.180.0 still list with the lockdown on (measured on the wire, see
  * test/codex-layers.test.ts). None can act: `exec` has no code-mode host, the thread has no
  * execution environment, and the client aborts on any call. A name outside this list means the
  * installed Codex changed what it offers: a `boundary` pause, not a call.
@@ -120,6 +120,10 @@ export const CODEX_EXPECTED_TOOLS: readonly string[] = [
 	"functions.wait",
 	"functions.request_user_input",
 	"functions.request_user_input_async",
+	// 0.180.0 adds two: a read-only list of models for spawn_agent, and (GPT-6.2 and
+	// later) a message to the user, which nothing here shows. A call to either aborts the turn.
+	"functions.list_agent_models",
+	"functions.send_message_to_user_async",
 	"collaboration.followup_task",
 	"collaboration.interrupt_agent",
 	"collaboration.list_agents",
@@ -158,11 +162,17 @@ const CODEX_ERROR_KINDS: ReadonlySet<string> = new Set([
 	"sessionBudgetExceeded",
 	"usageLimitExceeded",
 	"rateLimitExceeded",
+	"organizationSpendLimitExceeded",
+	"projectSpendLimitExceeded",
+	"apiKeySpendLimitExceeded",
+	"gatewaySpendLimitExceeded",
 	"flexUnavailable",
 	"serverOverloaded",
 	"modelNotFound",
 	"policyCapacityUnavailable",
 	"cyberPolicy",
+	"bioPolicy",
+	"inferenceHookDenied",
 	"misalignmentPolicyViolation",
 	"tooManyDenials",
 	"httpConnectionFailed",

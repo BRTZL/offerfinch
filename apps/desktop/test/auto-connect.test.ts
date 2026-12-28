@@ -33,9 +33,9 @@ const fresh: AiChoice = {
 };
 
 const CLAUDE_ALL: AiChoice = {
-	scoring: { model: "claude:claude-opus-5-5" },
-	tailoring: { model: "claude:claude-sonnet-5-5" },
-	claims: { model: "claude:claude-opus-5-5" },
+	scoring: { model: "claude:claude-opus-5-6" },
+	tailoring: { model: "claude:claude-sonnet-5-6" },
+	claims: { model: "claude:claude-opus-5-6" },
 };
 const CODEX_ALL: AiChoice = {
 	scoring: { model: "codex:" },
@@ -113,7 +113,7 @@ describe("Connect AI fills the steps without a model", () => {
 		expect(r.filled).toEqual(["claims"]);
 		expect(r.settings).toEqual({
 			...made,
-			claims: { model: "claude:claude-opus-5-5" },
+			claims: { model: "claude:claude-opus-5-6" },
 		});
 	});
 });
