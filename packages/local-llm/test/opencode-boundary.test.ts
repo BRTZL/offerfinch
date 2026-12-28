@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
 	checkOpenCodeBinary,
 	findOpenCodeBinary,
+	listOpenCodeCatalog,
 	type OpenCodeCallInput,
 	type OpenCodeCallResult,
 	OpenCodeProvider,
@@ -17,8 +18,8 @@ import {
 import { CLEANUP_REFUSAL } from "../src/opencode-cleanup";
 
 /**
- * What the model would see on an OpenCode call, read off the wire: the real `opencode` 2.2.5
- * (skipped when the tested build is not installed) runs the production recipe against a fake
+ * What the model would see on an OpenCode call, read off the wire: the real `opencode`
+ * (skipped when the installed build is not a tested one) runs the production recipe against a fake
  * data home, with the relay forwarding to a local capture server instead of OpenCode's API.
  * Planted around it: plugins, skills, agents, commands, instruction files and config files in
  * the data home and the parent's home. None of it may reach the request, no tool may be offered,
@@ -33,7 +34,7 @@ const MODEL = "deepseek-v4.1-flash-free";
 
 const binary = findOpenCodeBinary(process.env.PATH);
 const root = await mkdtemp(join(tmpdir(), "offerfinch-opencode-boundary-"));
-/** Only the tested 2.2.5 build runs these; any other (or none) skips them. */
+/** Only a tested build runs these; any other (or none) skips them. */
 const tested = binary
 	? (await checkOpenCodeBinary({ binary, root: join(root, "private") })).ok
 	: false;
@@ -506,6 +507,18 @@ describe.skipIf(!tested)("an OpenCode call is a pure model call", () => {
 		},
 		180_000,
 	);
+
+	it("lists models on a fresh start, before any call", async () => {
+		const dataHome = await mkdtemp(join(root, "list-data-"));
+		const catalog = await listOpenCodeCatalog({
+			binary: binary as string,
+			root: join(root, "private"),
+			parentEnv: parentEnv(join(root, "home")),
+			dataHome,
+		});
+		expect(catalog.models.length).toBeGreaterThan(0);
+		expect(catalog.models.every((m) => m.package && m.baseURL)).toBe(true);
+	}, 60_000);
 
 	it("never uses the user's real data home", () => {
 		const real = join(homedir(), ".local", "share");

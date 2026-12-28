@@ -4,7 +4,11 @@ import {
 } from "@offerfinch/core/scoring/anthropic";
 import { priceOf } from "@offerfinch/core/scoring/pricing";
 import { describe, expect, it } from "vitest";
-import { CLAUDE_DEFAULTS, FAKE_MODEL_REF } from "../src/shared/providers";
+import {
+	CLAUDE_DEFAULTS,
+	FAKE_MODEL_REF,
+	parseModelRef,
+} from "../src/shared/providers";
 import {
 	createClaimsLlm,
 	createLlm,
@@ -13,6 +17,7 @@ import {
 	type LocalLlmFactory,
 	type ModelConfig,
 } from "../src/worker/model-factories";
+import { type CliChecks, withProviders } from "../src/worker/subscriptions";
 
 const made: Parameters<LocalLlmFactory>[0][] = [];
 /** Names each model as the real providers do (`claude-subscription:…`, `codex-subscription:…`). */
@@ -43,6 +48,33 @@ describe("Claude's defaults", () => {
 			cachedInput: 0.2,
 			output: 10,
 		});
+	});
+});
+
+describe("the listed Claude and Codex models", () => {
+	it("each have their own price, not a shorter id's or the fallback rate", async () => {
+		const { models } = withProviders({} as CliChecks);
+		const listed = [...(await models("claude")), ...(await models("codex"))]
+			.map((m) => parseModelRef(m.ref)?.model)
+			.filter((id): id is string => Boolean(id));
+		expect(listed).toEqual(
+			expect.arrayContaining([
+				"claude-opus-5-6",
+				"claude-sonnet-5-6",
+				"claude-fable-5-2",
+				"gpt-6.3-astra",
+				"gpt-6.2-astra",
+				"gpt-6.2-sol",
+			]),
+		);
+		for (const id of listed) {
+			expect(priceOf(id), id).not.toBeNull();
+			// An id without its own row takes a shorter id's price.
+			const shorter = id.slice(0, id.lastIndexOf("-"));
+			expect(priceOf(id), id).not.toBe(priceOf(shorter));
+		}
+		// "claude-opus-5" is a prefix of it, at $5/$25.
+		expect(priceOf("claude-opus-5-6")).toMatchObject({ input: 4, output: 20 });
 	});
 });
 

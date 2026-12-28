@@ -40,7 +40,7 @@ test("both signed in: Claude takes every step by itself, all set, one chirp", as
 				"signed-in",
 			);
 			await expect(page.getByTestId(`setup-cli-${id}`)).toContainText(
-				"3 models",
+				"6 models",
 			);
 		}
 		// OpenCode and Gemini are listed too, not installed.

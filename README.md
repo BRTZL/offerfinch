@@ -111,7 +111,7 @@ E2E_FOREGROUND=0 pnpm --filter @offerfinch/desktop e2e
 `pnpm test` runs core, SQLite, runner, local-LLM, and desktop unit suites. Browser safety
 fixtures run separately from core unit tests, using headless system Chrome; set
 `OFFERFINCH_CHROME` to another Chromium executable if needed. Local-LLM boundary tests use
-synthetic homes and capture servers. The Codex boundary tests require the native Codex CLI 0.166.0 on `PATH` (the npm launcher
+synthetic homes and capture servers. The Codex boundary tests require the native Codex CLI 0.180.0 on `PATH` (the npm launcher
 cannot run inside the sandbox). CI installs it in a temporary directory and resolves its
 native path with `scripts/codex-test-path.mjs`; see the exact setup in
 [CI](.github/workflows/ci.yml). No real model calls or subscription login are required.

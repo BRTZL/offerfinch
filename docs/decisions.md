@@ -1263,3 +1263,13 @@ Codex found one more P1: in a read-only session with no allowed hosts and privat
 Tests: test:browser `redirect-origins.test.ts`, a hostless `read_only` session refusing private networks: A's `302` to `evil.acme.test/top-steal`, by `goto` and by the page's own navigation, ends on B's URL and B's script reports B's origin and none of A's cookie or localStorage; a `302` on A's own origin lands on `/post-landed`. `applier.test.ts`: the Ashby, Greenhouse and Lever fixture dry runs in the same session as a real dry run (no hosts, private networks refused, the board on `jobs.acme.test`) fill everything and post nothing. On the code before the fix (src reversed from a patch file) the four redirect cases fail: B's report read `cookie=board%3Dsecret-cookie&stored=secret-storage` with A's origin, and the page stayed on `/nav-evil` and `/nav-same`; the dry runs pass on both.
 
 Live dry run (`test:live`, read-only, the three postings in docs/form-inspection.md): fields read Ashby 12, Greenhouse 18, Lever 16, as before.
+
+## New models, 2026-12-28
+
+| Decision | Why |
+| --- | --- |
+| The pickers add Claude Fable 5.2, Opus 5.6 and Sonnet 5.6, and GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol. The older ones stay, and so do the defaults (Opus 5.5, Sonnet 5.5). | Adding a choice must not change what an existing step runs on. |
+| Every listed model has its own price row (a test holds this). | `priceOf` falls back to the longest known prefix, so `claude-opus-5-6` would have taken `claude-opus-5`'s price. |
+| Codex is tested on 0.180.0. Two more tools are expected on the wire: `list_agent_models` (every model) and `send_message_to_user_async` (GPT-6.2 and later). | 0.180.0 offers them with the lockdown on, so every Codex call was refused. The first is a read-only list and the second is a message nothing here shows; a call to either aborts the turn, as for the other listed tools. |
+| OpenCode 2.4.3 and 2.6.7 join 2.2.5 on the allowlist (macOS arm64, sha256 of the npm release); 2.6.7 is the one to install. | OpenCode updates itself, and a refused version offers no models. The boundary test passes on both. |
+| Gemini needs no change: the Antigravity server lists its models per account. A family's `xhigh` level is not offered. | The pinned server 1.4.1 is only proven with `low`, `medium` and `high`. |
