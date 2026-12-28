@@ -57,10 +57,11 @@ describe("the model list", () => {
 			[0, 0],
 			[1, 0],
 			[1, 4],
-			[2, 9],
+			// The same twice, and still not all of it.
+			[1, 4],
 			[2, 9],
 		]);
-		const out = await loadedLists(read, { everyMs: 1 });
+		const out = await loadedLists(read, { everyMs: 5, quietMs: 100 });
 		expect([out.providers.length, out.models.length]).toEqual([2, 9]);
 	});
 

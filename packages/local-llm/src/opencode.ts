@@ -653,26 +653,32 @@ export interface OpenCodeCatalog {
 }
 
 /**
- * OpenCode 2.4 and later answer before their lists are loaded: empty at first, filled a moment
- * later. Reads until both lists have entries and a second read finds as many, or `timeoutMs`
- * has passed (then what there is).
+ * OpenCode 2.4 and later answer before their lists are loaded: empty at first, then filled
+ * source by source (measured: about 0.1 s apart). Reads until neither list has grown for
+ * `quietMs`, or `timeoutMs` has passed (then what there is).
  */
 export async function loadedLists<P, M>(
 	read: () => Promise<{ providers: P[]; models: M[] }>,
-	{ timeoutMs = 10_000, everyMs = 250 } = {},
+	{ timeoutMs = 10_000, everyMs = 200, quietMs = 1_000 } = {},
 ): Promise<{ providers: P[]; models: M[] }> {
 	const deadline = Date.now() + timeoutMs;
 	let last = await read();
+	let changedAt = Date.now();
 	while (Date.now() < deadline) {
 		await new Promise((resolve) => setTimeout(resolve, everyMs));
 		const next = await read();
-		const settled =
+		if (
+			next.providers.length !== last.providers.length ||
+			next.models.length !== last.models.length
+		)
+			changedAt = Date.now();
+		last = next;
+		if (
 			next.providers.length > 0 &&
 			next.models.length > 0 &&
-			next.providers.length === last.providers.length &&
-			next.models.length === last.models.length;
-		last = next;
-		if (settled) break;
+			Date.now() - changedAt >= quietMs
+		)
+			break;
 	}
 	return last;
 }
