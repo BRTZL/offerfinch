@@ -11,7 +11,8 @@ at the top, above the newest version. Only what is merged into main belongs here
 ## Unreleased
 
 - New models for every step: Claude Fable 5.2, Opus 5.6 and Sonnet 5.6, and GPT-6.3 Astra,
-  GPT-6.2 Astra and GPT-6.2 Sol. Your chosen models stay as they are; switch in Settings › Models.
+  GPT-6.2 Astra and GPT-6.2 Sol. New setups start on Opus 5.6 and Sonnet 5.6. Models you already
+  use stay as they are; switch in Settings › Models.
 - Codex works again after its latest updates, and OpenCode 2.4.3 and 2.6.7 are supported.
 
 ## 0.5.0 (2026-11-10)

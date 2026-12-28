@@ -43,9 +43,9 @@ describe("Claude's defaults", () => {
 	});
 
 	it("prices the tailoring default from the table, not the fallback rate", () => {
-		expect(priceOf("claude-sonnet-5-5")).toMatchObject({
+		expect(priceOf(DEFAULT_TAILOR_MODEL)).toMatchObject({
 			input: 2,
-			cachedInput: 0.2,
+			cachedInput: 0.1,
 			output: 10,
 		});
 	});

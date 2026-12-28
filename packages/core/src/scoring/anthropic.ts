@@ -10,17 +10,17 @@ import {
 	redactRequest,
 } from "./llm";
 
-export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
+export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-6";
 /**
  * Tailoring's default (the user's choice, 2026-10-31): about half Opus's price per draft. Same
- * request surface as Opus 5.5: adaptive thinking, `output_config.effort` low to max, structured
+ * request surface as Opus 5.6: adaptive thinking, `output_config.effort` low to max, structured
  * output through `output_config.format`, and `fallbacks: "default"` on the Claude API.
  */
-export const DEFAULT_TAILOR_MODEL = "claude-sonnet-5-5";
+export const DEFAULT_TAILOR_MODEL = "claude-sonnet-5-6";
 
 export interface AnthropicProviderOptions {
 	apiKey?: string;
-	/** Defaults to `claude-opus-5-5`; set `ANTHROPIC_MODEL` to change it. */
+	/** Defaults to `claude-opus-5-6`; set `ANTHROPIC_MODEL` to change it. */
 	model?: string;
 	effort?: "low" | "medium" | "high" | "xhigh" | "max";
 	/** Server-side refusal fallback (beta). On by default; set false to disable. */

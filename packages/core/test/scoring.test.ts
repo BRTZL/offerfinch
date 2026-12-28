@@ -156,7 +156,7 @@ describe("fit scoring with the fake provider", () => {
 });
 
 describe("AnthropicProvider", () => {
-	it("streams structured output on claude-opus-5-5 by default", async () => {
+	it("streams structured output on claude-opus-5-6 by default", async () => {
 		let captured: Record<string, unknown> | undefined;
 		const client = {
 			beta: {
@@ -175,8 +175,8 @@ describe("AnthropicProvider", () => {
 		};
 		const provider = new AnthropicProvider({ client: client as never });
 		const result = await scoreFit(provider, { job, profile });
-		expect(result.provider).toBe("anthropic:claude-opus-5-5");
-		expect(captured?.model).toBe("claude-opus-5-5");
+		expect(result.provider).toBe("anthropic:claude-opus-5-6");
+		expect(captured?.model).toBe("claude-opus-5-6");
 		expect(captured?.thinking).toEqual({ type: "adaptive" });
 		expect(
 			(captured?.output_config as { format?: { type?: string } })?.format?.type,

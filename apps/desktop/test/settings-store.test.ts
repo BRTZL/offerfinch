@@ -145,8 +145,8 @@ describe("model settings of earlier versions", () => {
 			}),
 		).toEqual({
 			// No model stored: the step's default then and now.
-			scoring: { model: "claude:claude-opus-5-5", effort: "high" },
-			tailoring: { model: "claude:claude-sonnet-5-5" },
+			scoring: { model: "claude:claude-opus-5-6", effort: "high" },
+			tailoring: { model: "claude:claude-sonnet-5-6" },
 			claims: { model: "claude:claude-haiku-5-5" },
 		});
 		expect(
@@ -182,7 +182,7 @@ describe("model settings of earlier versions", () => {
 				claims: { mode: "codex-subscription", model: " gpt-6.1-terra " },
 			}),
 		).toEqual({
-			scoring: { model: "claude:claude-opus-5-5" },
+			scoring: { model: "claude:claude-opus-5-6" },
 			tailoring: { model: "codex:" },
 			claims: { model: "codex:gpt-6.1-terra" },
 		});
@@ -196,7 +196,7 @@ describe("model settings of earlier versions", () => {
 				claims: { model: "codex:gpt-6.1-sol", effort: "xhigh" },
 			}),
 		).toEqual({
-			scoring: { model: "claude:claude-opus-5-5" },
+			scoring: { model: "claude:claude-opus-5-6" },
 			tailoring: { model: null },
 			claims: { model: "codex:gpt-6.1-sol", effort: "xhigh" },
 		});

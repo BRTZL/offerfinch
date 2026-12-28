@@ -82,8 +82,8 @@ describe("steps that ran on an API key", () => {
 		const first = await start();
 		expect(first.ai).toEqual({
 			scoring: { model: "claude:claude-sonnet-5-5" },
-			tailoring: { model: "claude:claude-sonnet-5-5" },
-			claims: { model: "claude:claude-opus-5-5" },
+			tailoring: { model: "claude:claude-sonnet-5-6" },
+			claims: { model: "claude:claude-opus-5-6" },
 		});
 		expect(first.notice).toEqual({
 			steps: ["tailoring", "claims"],

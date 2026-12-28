@@ -403,7 +403,7 @@ export interface ManagedProvider {
 	signIn(): Promise<CliState>;
 }
 
-/** Claude's models on the plan, newest first; the 5.5 ones are the steps' defaults. */
+/** Claude's models on the plan, newest first; Opus 5.6 and Sonnet 5.6 are the steps' defaults. */
 const CLAUDE_MODELS: ModelInfo[] = [
 	["claude-fable-5-2", "Claude Fable 5.2"],
 	["claude-opus-5-6", "Claude Opus 5.6"],

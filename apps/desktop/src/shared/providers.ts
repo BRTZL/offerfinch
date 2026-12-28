@@ -121,9 +121,9 @@ export const ROLES: readonly Role[] = ["scoring", "tailoring", "claims"];
  * them so); copied here because the renderer cannot import core's Anthropic client.
  */
 export const CLAUDE_DEFAULTS: Record<Role, string> = {
-	scoring: "claude-opus-5-5",
-	tailoring: "claude-sonnet-5-5",
-	claims: "claude-opus-5-5",
+	scoring: "claude-opus-5-6",
+	tailoring: "claude-sonnet-5-6",
+	claims: "claude-opus-5-6",
 };
 
 /** One model a provider offers now, for the pickers. */
