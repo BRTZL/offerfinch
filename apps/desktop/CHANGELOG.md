@@ -8,7 +8,7 @@ version it tags (docs/releasing.md). Right after a release there is no "Unreleas
 at the top, above the newest version. Only what is merged into main belongs here.
 -->
 
-## Unreleased
+## 0.5.1 (2026-12-28)
 
 - New models for every step: Claude Fable 5.2, Opus 5.6 and Sonnet 5.6, and GPT-6.3 Astra,
   GPT-6.2 Astra and GPT-6.2 Sol. New setups start on Opus 5.6 and Sonnet 5.6. Models you already
