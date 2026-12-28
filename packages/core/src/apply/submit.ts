@@ -1,6 +1,7 @@
 import type { BlobStore } from "../export/export";
 import type { PipelineDeps } from "../pipeline/ports";
 import type { ProfileSnapshot } from "../profile/types";
+import { meteredFor } from "../scoring/metered";
 import type {
 	BrowserProvider,
 	HostRules,
@@ -9,6 +10,8 @@ import type {
 import { isPrivateHost } from "../sources/link";
 import { evidenceProfile } from "../tailor/profile-rules";
 import { type FormAnswer, parseContact } from "../tailor/tailor";
+import { AGENT_TIME_MS } from "./agent";
+import { llmSubmissionAgent } from "./agent-model";
 import {
 	type ApplicationRun,
 	type FilledField,
@@ -454,6 +457,7 @@ async function prepareRun(
 			: null;
 	if (moved) return { stop: moved };
 	const data = applicantData(profile, context, letter !== null);
+	const llm = deps.tailorLlm ?? deps.llm;
 	return {
 		run: {
 			board: context.board,
@@ -473,6 +477,19 @@ async function prepareRun(
 							data.contact.email,
 							data.contact.phone,
 						]),
+					}
+				: {}),
+			...(llm
+				? {
+						agent: {
+							model: llmSubmissionAgent(
+								meteredFor(llm, deps.spend, userId, context.applicationId),
+								profile,
+								context.formAnswers,
+							),
+							log: [],
+							deadline: Date.now() + AGENT_TIME_MS,
+						},
 					}
 				: {}),
 			data,
@@ -747,6 +764,7 @@ export async function submitStep(
 		);
 		const proof = {
 			filled: result.filled,
+			...(run.agent ? { agentLog: run.agent.log } : {}),
 			board: run.board,
 			...(await storeSteps(apply.blobs, userId, applicationId, result.steps)),
 		};

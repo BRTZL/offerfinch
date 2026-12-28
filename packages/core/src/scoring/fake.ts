@@ -1,3 +1,4 @@
+import { fakeSubmissionAgentResponders } from "../apply/agent-model";
 import { fakeWebFormResponders } from "../apply/web-model";
 import {
 	fakeApplicationChatResponder,
@@ -42,6 +43,7 @@ export class FakeLlmProvider implements LlmProvider {
 			"search-plan": fakeSearchPlanResponder,
 			"answer-helper": fakeAnswerHelperResponder,
 			...fakeWebFormResponders,
+			...fakeSubmissionAgentResponders,
 		},
 	) {}
 

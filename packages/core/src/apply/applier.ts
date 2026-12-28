@@ -5,7 +5,8 @@ import {
 	type UploadFile,
 	urlOnHosts,
 } from "../scrape/browser";
-import { alignWithSchema, type SchemaField } from "./form-schema";
+import { type AgentSurface, completePage, type SubmissionAgent } from "./agent";
+import { alignWithSchema, type SchemaField, schemaKey } from "./form-schema";
 import {
 	type ApplicantData,
 	BOARD_CONFIGS,
@@ -65,6 +66,12 @@ export interface FormFiles {
 export interface FilledField {
 	label: string;
 	value: string;
+	/**
+	 * Not in the list review showed: an approved value put in a field the form renamed or added
+	 * ("matched"), or an answer the agent took from the evidence in `source` ("answered").
+	 */
+	added?: "matched" | "answered";
+	source?: string;
 }
 
 export interface ApplicationRun {
@@ -112,6 +119,8 @@ export interface ApplicationRun {
 	 * after the click says. Null or unset: those stay deterministic (and an unread outcome unknown).
 	 */
 	model?: WebFormModel | null;
+	/** The submission agent completes the form's pages (agent.ts). Unset: the fixed plan does. */
+	agent?: SubmissionAgent;
 	/**
 	 * An employer's multi-step form: the claim comes before its first "Next" (a step may send
 	 * answers); this is called before every later click that may send ("Next" or the submit). A
@@ -637,7 +646,7 @@ export async function fillForm(
 		| "lookupsOffline"
 	>,
 ): Promise<
-	| { ok: true; plan: FillPlan; filled: FilledField[] }
+	| { ok: true; plan: FillPlan; filled: FilledField[]; blank: string[] }
 	| { ok: false; stop: Stop; filled: FilledField[] }
 > {
 	const checked = againstSchema(
@@ -749,7 +758,7 @@ export async function fillForm(
 				message: `${challenge} appeared while filling.`,
 			},
 		};
-	return { ok: true, plan, filled };
+	return { ok: true, plan, filled, blank: plan.blank };
 }
 
 /**
@@ -793,6 +802,105 @@ export async function submitForm(
 	};
 }
 
+/** The board's form, completed by the submission agent. The board's own submit is its one move. */
+async function agentFill(
+	page: BrowserPage,
+	config: BoardConfig,
+	run: ApplicationRun & { agent: SubmissionAgent },
+): Promise<
+	| { ok: true; filled: FilledField[]; blank: string[] }
+	| { ok: false; stop: Stop; filled: FilledField[] }
+> {
+	const filled: FilledField[] = [];
+	const held = new Set<string>();
+	let shown: FormField[] = [];
+	const known = run.schema && new Map(run.schema.map((f) => [f.key, f]));
+	const surface: AgentSurface = {
+		plan: {
+			declineVoluntary: run.schema !== undefined,
+			plainLocation: config.plainLocation === true,
+		},
+		async look() {
+			const fields = await safeEvaluate<FormField[] | null>(
+				page,
+				scanScript(config),
+			);
+			if (!fields)
+				return {
+					stop: {
+						kind: "unrecognized_page",
+						message: "The form disappeared while filling.",
+					},
+				};
+			shown = fields;
+			const challenge = await safeEvaluate<string | null>(
+				page,
+				VISIBLE_CHALLENGE_SCRIPT,
+			);
+			if (challenge)
+				return {
+					stop: {
+						kind: "challenge",
+						message: `${challenge} appeared while filling.`,
+					},
+				};
+			const listed = (f: FormField) => known?.get(schemaKey(f));
+			return {
+				fields: fields.map((f) =>
+					f.kind === "combobox" && f.options.length === 0
+						? { ...f, options: listed(f)?.options ?? [] }
+						: f,
+				),
+				reviewed: new Set(
+					fields.filter((f) => !known || listed(f)).map((f) => f.ref),
+				),
+				controls: [{ ref: "submit", text: "Submit application" }],
+				errors:
+					(await safeEvaluate<string[]>(page, errorsScript(config))) ?? [],
+			};
+		},
+		refuseMove: async (move) =>
+			move.ref === "submit"
+				? null
+				: `There is no control ${move.ref} on the form.`,
+		async beforeUpload() {
+			const away = destinationProblem(page, run.allowedHosts);
+			if (away) return { kind: "unrecognized_page", message: away };
+			const refused = (await run.beforeUpload?.()) ?? null;
+			return refused ? { kind: "error", message: refused } : null;
+		},
+		perform: (action, field) => perform(page, action, field, run.files),
+		filled: (_field, action, entry) => {
+			filled.push(entry);
+			if (action.kind !== "clear") held.add(entry.label);
+		},
+	};
+	page.freezeAssets();
+	run.beforeFill?.();
+	await declineBoardCookies(page, config);
+	const done = await completePage(page, run, surface);
+	return done.ok
+		? {
+				ok: true,
+				filled,
+				blank: shown
+					.filter((f) => systemRole(f) !== "ignore")
+					.map((f) => f.label || f.name)
+					.filter((name) => !held.has(name)),
+			}
+		: { ok: false, stop: done.stop, filled };
+}
+
+/** The form, filled by the submission agent when the run has one, else by the fixed plan. */
+const fillWith = (
+	page: BrowserPage,
+	config: BoardConfig,
+	run: ApplicationRun,
+) =>
+	run.agent
+		? agentFill(page, config, { ...run, agent: run.agent })
+		: fillForm(page, config, run);
+
 /** One complete run on an open page. Never throws after the click: errors become `unknown`. */
 export async function runApplication(
 	page: BrowserPage,
@@ -813,7 +921,7 @@ export async function runApplication(
 				screenshot: await shot(page),
 				filled,
 			};
-		const fill = await fillForm(page, config, run);
+		const fill = await fillWith(page, config, run);
 		filled = fill.filled;
 		if (!fill.ok)
 			return {
@@ -858,7 +966,7 @@ export async function runApplication(
 				outcome: "dry_run",
 				screenshot: before,
 				filled,
-				blank: fill.plan.blank,
+				blank: fill.blank,
 			};
 		const claimed = run.claim
 			? await run.claim(before, filled)

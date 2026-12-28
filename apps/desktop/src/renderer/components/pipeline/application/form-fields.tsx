@@ -90,8 +90,9 @@ export function WhatWillBeSentSection({ app }: { app: AppDetail }) {
 				</p>
 			) : null}
 			<p className="text-muted-foreground text-xs">
-				Every field on the form and the exact value it gets. A required field
-				the form adds later stops the run; it is never answered on the fly.
+				Every field on the form and the exact value it gets. If the form asks
+				something new when it is sent, AI answers it only from your profile and
+				approved answers, and marks it. Anything else stops and asks you.
 			</p>
 			{groups(form.fields).map((group) => (
 				<div

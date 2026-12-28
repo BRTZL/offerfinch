@@ -11,8 +11,8 @@ posting the user picks from the inbox and watches.
 
 - **Rule 1, sharpened:** the user approves the exact answers that will be sent. The form is read
   *before* review, so the review shows every field and value; approval covers that list. At
-  submit time a field that was not in the approved list stops the run (`needs_human`), it is
-  never answered on the fly.
+  submit time a field that was not in the approved list is answered only by the submission agent's
+  rules below (changed 2026-12-28, the user's decision); before, it always stopped the run.
 - **Rule 2:** every value traces to the profile or the approved documents. A question the
   profile cannot answer becomes a question in the Questions page, as today.
 - **Rule 4:** Playwright defaults, the user's own Chrome, no stealth, no fingerprint changes. A
@@ -68,6 +68,34 @@ prepare ──► read form ──► draft field answers ──► claims check
   time. Shown on the application's page (`application/submission.tsx`) and in Applied.
 - **Pace:** one submission at a time, at least 60 s apart, and at most 3 per employer domain a
   day. Runs straight after approval, headless.
+
+## Submission agent (2026-12-28)
+
+The user asked for an AI agent to do the submission, and to answer a question review never listed
+when the profile has the answer. `apply/agent.ts` completes each page of the form; the runs around
+it (`applier.ts`, `web-form.ts`) keep the claim, the pause switch, the hosts and the one click.
+
+- Each round the model sees the page (labels, options, errors, buttons) and names what to do by
+  reference. It never sees the profile or a value on that call, and never writes one.
+- Reviewed fields take their approved values, put in by the app. A renamed contact field or CV
+  upload may take a listed detail ("matched" in the proof).
+- A new required question is a separate call that sees the profile but not the page. The answer
+  must quote its evidence, is checked in code (quote, names, numbers, contact details, length) and
+  is marked "answered" with its source. The check proves the quote exists, not that it settles
+  the question: that judgement is the model's.
+- An approved answer goes to a question review never listed only when the wording is the same: "3
+  years" and "5 years" are different questions. A reviewed answer the form no longer offers goes
+  back to the user, never to the model.
+- A required upload that is neither the CV nor a cover letter stops the run, and so does a list
+  that opens from a submit button.
+- Always the user's: terms, consent, certifying, signatures, extra files, self-identification
+  without a "decline" option, and anything the evidence does not settle.
+- A model that fails, runs out of plan or takes over 9 minutes stops the run: nothing sent before
+  the claim, an unknown outcome after it. An error after the submit click is never corrected.
+- The proof keeps `agentLog`, the actions in order, without values.
+- Known gaps: the 9 minutes cover the model calls that fill the form, not slow pages or the one
+  call that reads the page after the click. A control that keeps its name counts as the reviewed
+  one even when its wording changed.
 
 ## Steps
 

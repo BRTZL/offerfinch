@@ -8,6 +8,14 @@ version it tags (docs/releasing.md). Right after a release there is no "Unreleas
 at the top, above the newest version. Only what is merged into main belongs here.
 -->
 
+## Unreleased
+
+- An AI agent now completes the application form when you approve. If the form renamed a field
+  or asks something new, it uses your details, or answers only from your profile and approved
+  answers, and marks those answers in the application's proof. Before, any new question stopped
+  the run. A question your profile does not answer, terms to accept and anything to certify still
+  stop and come to you, and submit is still clicked only once.
+
 ## 0.5.1 (2026-12-28)
 
 - New models for every step: Claude Fable 5.2, Opus 5.6 and Sonnet 5.6, and GPT-6.3 Astra,

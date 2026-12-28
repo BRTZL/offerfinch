@@ -21,7 +21,8 @@ import { client, orpc } from "@/lib/orpc";
 
 /** What turning submissions on means, said before it happens. */
 const ON_MEANS = [
-	"An application goes out right after you approve it: OfferFinch fills the form once with the answers you approved and clicks submit once.",
+	"An application goes out right after you approve it: AI fills the form with the answers you approved and it is submitted once.",
+	"If the form asks something you did not review, AI answers it only from your profile and approved answers, without asking you first, and marks it. Anything else stops and asks you.",
 	"A board may show its confirmation page and still drop an application it scored as automated. A confirmation is not proof the employer received it; their email is.",
 	"Real job sites stay closed until you open each one below: an approved application on a site you have not opened stops before any browser opens and comes back to you, with nothing sent.",
 ];

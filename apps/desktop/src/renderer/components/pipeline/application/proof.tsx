@@ -29,11 +29,27 @@ const when = (d: Date | string) =>
 		timeStyle: "short",
 	});
 
-function filledOf(attempt: Attempt): { label: string; value: string }[] {
+interface Filled {
+	label: string;
+	value: string;
+	/** Not in the list review showed (core `FilledField.added`). */
+	added?: unknown;
+}
+
+/** What to say about a value review never listed. */
+function addedNote(field: Filled): string | null {
+	if (field.added === "answered")
+		return "Not in your review: answered from your profile or approved answers";
+	if (field.added === "matched")
+		return "Not in your review: the form's new field, filled with your details";
+	return null;
+}
+
+function filledOf(attempt: Attempt): Filled[] {
 	const filled = attempt.proof?.filled;
 	return Array.isArray(filled)
 		? filled.filter(
-				(f): f is { label: string; value: string } =>
+				(f): f is Filled =>
 					typeof f?.label === "string" && typeof f?.value === "string",
 			)
 		: [];
@@ -308,6 +324,14 @@ function AttemptProof({ attempt }: { attempt: Attempt }) {
 								</dt>
 								<dd className="text-foreground min-w-0 flex-1 break-words whitespace-pre-wrap">
 									{f.value || "—"}
+									{addedNote(f) ? (
+										<span
+											className="text-warning text-2xs block"
+											data-testid="proof-added"
+										>
+											{addedNote(f)}
+										</span>
+									) : null}
 								</dd>
 							</div>
 						))}
