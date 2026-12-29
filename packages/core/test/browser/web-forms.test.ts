@@ -1061,7 +1061,7 @@ describe("a form's POST the employer's site redirects (Codex, 2026-11-09)", () =
 });
 
 describe("stops on an employer's form: nothing is sent", () => {
-	it("stops when the live form asks a required question review never listed", async () => {
+	it("asks the user a required question review never listed and the profile does not answer", async () => {
 		const { deps, calls } = harness(
 			"unknown",
 			await readAs("single", "unknown"),
@@ -1069,11 +1069,9 @@ describe("stops on an employer's form: nothing is sent", () => {
 		const outcome = await submitStep(deps, "u1", "app-1");
 		expect(outcome).toMatchObject({
 			outcome: "needs_human",
-			reason: expect.stringMatching(
-				/driving licence.*not in the approved list/,
-			),
+			reason: expect.stringMatching(/^1 form question\(s\) need your answer/),
 		});
-		expect(calls.map((c) => c.method)).toEqual(["stop"]);
+		expect(calls.map((c) => c.method)).toEqual(["questions"]);
 		expect(forms.count("unknown")).toBe(0);
 	}, 60_000);
 

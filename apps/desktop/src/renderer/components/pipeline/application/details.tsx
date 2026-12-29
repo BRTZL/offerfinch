@@ -287,7 +287,7 @@ export function AfterApproveSection({ app }: { app: AppDetail }) {
 				"You record the day with I submitted this",
 			]
 		: [
-				`OfferFinch fills the ${board} once, from these exact documents`,
+				`AI fills the ${board} from these documents, and it is submitted once`,
 				"It keeps a screenshot before and after",
 				"It moves to Applied when the board confirms",
 			];

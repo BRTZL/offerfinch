@@ -84,6 +84,11 @@ export interface BrowserPage {
 	 * is still a violation). Widget endpoints keep their own rules. No-op in other modes.
 	 */
 	freezeAssets(): void;
+	/**
+	 * "allowlist": more values the form is about to be filled with, held to the same rule as
+	 * `SessionOptions.formValues` (none may reach a host outside the form's hosts).
+	 */
+	guardValues?(values: string[]): void;
 	/** Every request a guarded page made, with the guard's decision. Empty on open sessions. */
 	networkLog(): NetworkLogEntry[];
 	/**
@@ -1235,6 +1240,10 @@ class PlaywrightPage implements BrowserPage {
 		if (mainHop) return this.loadHop(route, request, mainHop);
 		if (mainFrame) this.pageHops = 0;
 		return fulfillFollowed(route, result);
+	}
+
+	guardValues(values: string[]): void {
+		this.needles.push(...formValueNeedles(values));
 	}
 
 	freezeAssets(): void {

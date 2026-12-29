@@ -1274,3 +1274,13 @@ Live dry run (`test:live`, read-only, the three postings in docs/form-inspection
 | Known gap, older than this change (#85): when the client is stalled for about 100 ms right after a forged call to a listed Codex tool, Codex can send a second request before the abort lands. Measured on 0.180.0 for `list_agents` and `request_user_input_async` (already listed) as well as the two new ones. The call still fails. | The second request carries only the tool's own answer (a model list, an agent status), nothing from the disk; it is one request the call did not reserve. Closing it for every tool needs a one-request relay in front of Codex, as OpenCode has. |
 | OpenCode 2.4.3 and 2.6.7 join 2.2.5 on the allowlist (macOS arm64, sha256 of the npm release); 2.6.7 is the one to install. | OpenCode updates itself, and a refused version offers no models. The boundary test passes on both. They fill their model list source by source after they start answering, so listing waits until it has stopped growing for a second. |
 | Gemini needs no change: the Antigravity server lists its models per account. A family's `xhigh` level is not offered. | The pinned server 1.4.1 is only proven with `low`, `medium` and `high`. |
+
+## Submission agent, 2026-12-28
+
+| Decision | Why |
+| --- | --- |
+| An AI agent completes the form at submit time (`apply/agent.ts`), on boards and employers' forms | The user's request: a fixed plan stopped whenever a form changed after review |
+| A required question review never listed is answered from the profile or the approved answers, marked in the proof; anything else is asked. This replaces "never answered on the fly" (2026-11-09) | The user's choice on 2026-12-28, over always stopping and over no approval at all |
+| The model returns references through `generateObject`; the app performs them | Providers stay locked to no tools, and all four work unchanged |
+| The call that reads the page never sees the profile; the call that sees the profile gets only the question and its options | A hostile page has little to draw out. Answers are also refused when they hold the email or phone, or run past 400 characters |
+| Claim, pause, hosts, submit-capable buttons and the single click stay in code | They must hold whatever a page talks the model into |

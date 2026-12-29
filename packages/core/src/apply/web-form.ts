@@ -3,6 +3,7 @@ import {
 	type NetworkLogEntry,
 	urlOnHosts,
 } from "../scrape/browser";
+import { type AgentSurface, completePage, type SubmissionAgent } from "./agent";
 import {
 	type ApplicationRun,
 	destinationProblem,
@@ -338,6 +339,11 @@ function mergeModelRoles(
 	}
 }
 
+interface Roles {
+	next: WebControl | null;
+	submit: WebControl | null;
+}
+
 /**
  * Which control moves to the next step and which sends the application. From their words; the
  * model is asked only when the words leave it open (no control, or more than one, for a role).
@@ -347,7 +353,9 @@ function mergeModelRoles(
 export async function controlRoles(
 	controls: WebControl[],
 	model: WebFormModel | null | undefined,
-): Promise<{ next: WebControl | null; submit: WebControl | null }> {
+	/** The submission agent's pick: settles the role the words leave open, by the same rules. */
+	picked?: { type: "next" | "submit"; ref: string },
+): Promise<Roles> {
 	const roles = new Map(controls.map((c) => [c.ref, wordsRole(c)]));
 	const capable = submitCapable(controls);
 	const count = (role: ControlRole) =>
@@ -370,6 +378,20 @@ export async function controlRoles(
 				.catch(() => []),
 			capable,
 		);
+	if (open && picked) {
+		// The agent named the one control for this role: the others are not it.
+		const others = controls.filter(
+			(c) => c.ref !== picked.ref && roles.get(c.ref) === picked.type,
+		);
+		mergeModelRoles(
+			roles,
+			[
+				{ ref: picked.ref, role: picked.type },
+				...others.map((c) => ({ ref: c.ref, role: "other" as const })),
+			],
+			capable,
+		);
+	}
 	const pick = (role: ControlRole) => {
 		const all = controls.filter(
 			(c) =>
@@ -586,6 +608,8 @@ interface Lined {
 	unexpected: string[];
 	/** Refs of optional questions the reviewed list does not have: at most emptied. */
 	unreviewed: Set<string>;
+	/** Refs of every question the reviewed list does not have, required or not. */
+	unlisted: Set<string>;
 	/** Refs on steps the page keeps hidden for now: filled when their step is shown. */
 	later: Set<string>;
 }
@@ -641,7 +665,10 @@ function lineUp(scanned: WebField[], schema: WebSchemaField[]): Lined {
 		};
 	});
 	const later = new Set(scanned.filter((f) => f.step !== 1).map((f) => f.ref));
-	return { fields, unexpected, unreviewed, later };
+	const unlisted = new Set(
+		scanned.filter((f) => !resolved.has(f.ref)).map((f) => f.ref),
+	);
+	return { fields, unexpected, unreviewed, unlisted, later };
 }
 
 /** What a filled field records: the file's name, the chosen options, or the value. */
@@ -687,7 +714,7 @@ function stepPlan(
 }
 
 type StepResult =
-	| { ok: true; scan: WebScan; lined: Lined }
+	| { ok: true; scan: WebScan; roles?: Roles }
 	| { ok: false; stop: Stop };
 
 /**
@@ -814,7 +841,117 @@ async function fillStep(
 				message: `${challenge} appeared while filling.`,
 			},
 		};
-	return { ok: true, scan: again, lined: now };
+	return { ok: true, scan: again };
+}
+
+/** Records a value the agent filled in, and what the application request must carry. */
+function recordAgent(
+	state: RunState,
+	action: FillAction,
+	entry: FilledField,
+	run: ApplicationRun,
+): void {
+	state.filled.push(entry);
+	if (action.kind === "fill" || action.kind === "location")
+		state.sent.typed.push(action.value);
+	if (action.kind === "file" && action.file === "cv")
+		state.sent.cv = run.files.cv.name;
+}
+
+/**
+ * The step shown now, completed by the submission agent. It picks the control to click, held to
+ * the same rules as the model's roles everywhere here (`controlRoles`): only a button of the form
+ * that may send can be the submit, and "Next" must say so and lead to a step review listed.
+ */
+async function agentStep(
+	page: BrowserPage,
+	run: ApplicationRun & { agent: SubmissionAgent },
+	state: RunState,
+	laterSteps: boolean,
+): Promise<StepResult> {
+	let latest: WebScan | null = null;
+	let roles: Roles | undefined;
+	const surface: AgentSurface = {
+		plan: { declineVoluntary: true, plainLocation: true },
+		async look() {
+			const away = destinationProblem(page, run.allowedHosts);
+			if (away) return { stop: { kind: "other_site", message: away } };
+			const scan = await scanOf(page);
+			if (!scan)
+				return {
+					stop: {
+						kind: "unrecognized_page",
+						message: "The form disappeared while filling.",
+					},
+				};
+			latest = scan;
+			const lined = lineUp(scan.fields, state.schema);
+			const wall =
+				wallOf(scan) ??
+				elsewhere(page, scan, state.formHost) ??
+				unlabelledProblem(scan.fields);
+			if (wall) return { stop: wall };
+			const challenge = await challengeOf(page);
+			if (challenge)
+				return {
+					stop: {
+						kind: "challenge",
+						message: `${challenge} appeared while filling.`,
+					},
+				};
+			const fields = lined.fields.filter(
+				(f) => f.visible && !lined.later.has(f.ref),
+			);
+			return {
+				fields,
+				reviewed: new Set(
+					fields.map((f) => f.ref).filter((ref) => !lined.unlisted.has(ref)),
+				),
+				controls: scan.controls.map(({ ref, text }) => ({ ref, text })),
+				errors: scan.errors,
+			};
+		},
+		async refuseMove(move) {
+			const controls = latest?.controls ?? [];
+			roles = await controlRoles(controls, null, move);
+			const next = roles.next?.ref === move.ref && laterSteps;
+			return next || roles.submit?.ref === move.ref
+				? null
+				: `Could not tell which control sends the application (${controls.map((c) => `"${c.text}"`).join(", ") || "none"}); nothing more was clicked.`;
+		},
+		async beforeUpload() {
+			const away = destinationProblem(page, run.allowedHosts);
+			if (away) return { kind: "other_site", message: away };
+			if (state.uploadsCleared) return null;
+			const refused = (await run.beforeUpload?.()) ?? null;
+			if (refused) return { kind: "error", message: refused };
+			state.uploadsCleared = true;
+			return null;
+		},
+		perform: (action, field) => perform(page, action, field, run.files),
+		filled: (_field, action, entry) => recordAgent(state, action, entry, run),
+	};
+	const done = await completePage(page, run, surface);
+	if (!done.ok) return done;
+	const picked = roles as Roles | undefined;
+	const scan = latest as WebScan | null;
+	if (!scan || !picked)
+		return {
+			ok: false,
+			stop: {
+				kind: "unrecognized_page",
+				message: "The form disappeared while filling.",
+			},
+		};
+	return {
+		ok: true,
+		scan,
+		// The one control the agent picked and the rules allowed, and no other.
+		roles:
+			picked.submit?.ref === done.move.ref
+				? { next: null, submit: picked.submit }
+				: { next: picked.next, submit: null },
+	};
 }
 
 /* --------------------------------------------------------------- outcome */
@@ -1201,9 +1338,13 @@ async function fillSteps(
 	const lastPage = state.schema.reduce((m, f) => Math.max(m, f.page), 1);
 	let scan = first;
 	for (let step = 1; step <= MAX_STEPS; step++) {
-		const done = await fillStep(page, run, scan, state);
+		const { agent } = run;
+		const done = agent
+			? await agentStep(page, { ...run, agent }, state, step < lastPage)
+			: await fillStep(page, run, scan, state);
 		if (!done.ok) return done;
-		const roles = await controlRoles(done.scan.controls, run.model);
+		const roles =
+			done.roles ?? (await controlRoles(done.scan.controls, run.model));
 		// "Next" only while the reviewed form has a later step: otherwise any control that may send
 		// is the final submit, clicked once after the claim.
 		if (roles.next && step < lastPage) {
@@ -1409,7 +1550,8 @@ export async function runWebApplication(
 			declineVoluntary: true,
 			plainLocation: true,
 		});
-		if (whole.unknown.length > 0)
+		// The agent answers what it can and asks the rest, step by step.
+		if (!run.agent && whole.unknown.length > 0)
 			return stopped(
 				{
 					kind: "unknown_questions",
