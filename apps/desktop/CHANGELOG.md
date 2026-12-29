@@ -8,7 +8,7 @@ version it tags (docs/releasing.md). Right after a release there is no "Unreleas
 at the top, above the newest version. Only what is merged into main belongs here.
 -->
 
-## Unreleased
+## 0.6.0 (2026-12-29)
 
 - An AI agent now completes the application form when you approve. If the form renamed a field
   or asks something new, it uses your details, or answers only from your profile and approved
