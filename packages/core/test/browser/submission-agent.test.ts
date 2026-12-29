@@ -345,17 +345,38 @@ describe("approved answers on a changed form", () => {
 		expect(claim).not.toHaveBeenCalled();
 	});
 
-	it("the CV is not taken for another document the model pairs it with", async () => {
-		const { result, claim } = await submit(
-			"agent-file",
-			scripted((r) => [
-				{ type: "fill", ref: refOf(r, /Portfolio/), value: "cv_file" },
-				{ type: "submit", ref: submitRef(r) },
-			]),
-		);
-		expect(result.outcome, why(result)).toBe("stopped");
-		expect(claim).not.toHaveBeenCalled();
-	});
+	it.each([
+		["agent-file", /Portfolio/, "cv_file"],
+		["agent-refers", /recommendation/, "cover_letter_file"],
+	])(
+		"%s: our file is not sent as another document",
+		async (variant, label, value) => {
+			const before = forms.count(variant);
+			const { result, claim } = await submit(
+				variant,
+				scripted((r) => [
+					{ type: "fill", ref: refOf(r, label), value },
+					{ type: "submit", ref: submitRef(r) },
+				]),
+				{
+					over: {
+						files: { cv: pdf("CV.pdf"), coverLetter: pdf("Cover letter.pdf") },
+						data: applicantData(
+							profile(),
+							{ formAnswers: ANSWERS, coverLetterMarkdown: "Dear team." },
+							true,
+						),
+					},
+				},
+			);
+			expect(result, why(result)).toMatchObject({
+				outcome: "stopped",
+				stop: { message: expect.stringMatching(label) },
+			});
+			expect(claim).not.toHaveBeenCalled();
+			expect(forms.count(variant)).toBe(before);
+		},
+	);
 
 	it("a name under a statement to certify is the user's to give", async () => {
 		const { result, claim } = await submit("agent-signs", fake());
@@ -375,6 +396,47 @@ describe("approved answers on a changed form", () => {
 		expect(claim).not.toHaveBeenCalled();
 		expect(forms.count("agent-combo")).toBe(0);
 	});
+
+	it.each([
+		[
+			"a one-character answer",
+			"agent-loses",
+			"What is your notice period?",
+			"3",
+		],
+		[
+			"a list's choice",
+			"agent-search",
+			"Which university?",
+			"Example University",
+		],
+	])(
+		"%s the page quotes back stays out too",
+		async (_what, variant, question, value) => {
+			const seen: AgentStepRequest[] = [];
+			const { result, agent } = await submit(
+				variant,
+				scripted((r) => {
+					seen.push(r);
+					return [{ type: "submit", ref: submitRef(r) }];
+				}),
+				{
+					answers: [
+						...ANSWERS.filter((a) => a.question !== question),
+						{ question, answer: value },
+					],
+				},
+			);
+			expect(result.outcome, why(result)).toBe("stopped");
+			expect(seen.length).toBeGreaterThan(1);
+			const kept = [
+				...seen.flatMap((r) => [...r.errors, ...r.problems]),
+				...agent.log.map((l) => l.detail),
+			].join("\n");
+			expect(kept).toContain("Invalid (your value)");
+			expect(kept).not.toContain(`Invalid ${value}`);
+		},
+	);
 
 	it.each([
 		["repeats or rewrites", "agent-echo", "looks wrong"],

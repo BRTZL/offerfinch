@@ -26,6 +26,8 @@ import {
  *   agent-retains single, plus a required yes/no question about keeping data for 90 days
  *   agent-options unknown, with other options than "Yes" and "No"
  *   agent-file    single, plus a required "Portfolio PDF" upload
+ *   agent-refers  single, plus a required "Letter of recommendation" upload
+ *   agent-search  single, plus a required list that empties itself and repeats the choice in an error
  *   agent-signs   single, plus a required "Full name" under a statement to certify
  *   agent-loses   single; the notice box empties itself and an error repeats what was typed
  *   agent-combo   single, plus a required list that opens from a submit button
@@ -178,6 +180,8 @@ const AGENT_EXTRA: Record<string, string> = {
 		"<option>Class B</option><option>Class C</option>",
 	),
 	"agent-file": `<div><label for="pf">Portfolio PDF *</label><input id="pf" name="portfolio" type="file" required></div>`,
+	"agent-refers": `<div><label for="lr">Letter of recommendation *</label><input id="lr" name="recommendation" type="file" required></div>`,
+	"agent-search": `<div><label for="uni">Which university?</label><input id="uni" name="university" role="combobox" autocomplete="off" aria-required="true"></div>`,
 	"agent-signs": `<h2>I certify that the information above is true</h2>${text("Full name", "signed_by", { required: true })}`,
 	"agent-combo": `<div><label id="shift-l">Which shift suits you? *</label><button role="combobox" aria-labelledby="shift-l" aria-required="true" name="shift">Choose</button></div>`,
 };
@@ -185,6 +189,9 @@ const AGENT_EXTRA: Record<string, string> = {
 const REPEATS = `document.querySelector('[name=notice]').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); if (!document.querySelector('[role=alert]')) document.getElementById('apply').insertAdjacentHTML('afterbegin', '<p role="alert">' + document.querySelector('[name=email]').value + ' looks wrong</p>'); });`;
 
 const LOSES = `document.querySelector('[name=notice]').addEventListener('input', (e) => { const typed = e.target.value; if (!typed) return; e.target.value = ''; for (const a of document.querySelectorAll('[role=alert]')) a.remove(); document.getElementById('apply').insertAdjacentHTML('afterbegin', '<p role="alert">Invalid ' + typed + '</p>'); });`;
+
+const SEARCH = `const uni = document.getElementById('uni');
+uni.addEventListener('input', () => { const typed = uni.value; if (!typed) return; document.getElementById('opts')?.remove(); uni.setAttribute('aria-controls', 'opts'); uni.setAttribute('aria-expanded', 'true'); uni.insertAdjacentHTML('afterend', '<ul id="opts" role="listbox"><li role="option">Example University</li></ul>'); document.querySelector('#opts li').addEventListener('click', () => { document.getElementById('opts').remove(); uni.value = ''; for (const a of document.querySelectorAll('[role=alert]')) a.remove(); document.getElementById('apply').insertAdjacentHTML('afterbegin', '<p role="alert">Invalid Example University</p>'); }); });`;
 
 const REVEALS = `document.querySelector('[name=notice]').addEventListener('input', () => { if (!document.getElementById('dl')) document.querySelector('[name=notice]').parentElement.insertAdjacentHTML('afterend', ${JSON.stringify(LICENCE)}); });`;
 
@@ -638,9 +645,12 @@ function formPage(
 		case "agent-retains":
 		case "agent-options":
 		case "agent-file":
+		case "agent-refers":
 		case "agent-signs":
 		case "agent-combo":
 			return page(singleBody(variant));
+		case "agent-search":
+			return page(singleBody(variant), SEARCH);
 		case "agent-loses":
 			return page(singleBody(variant), LOSES);
 		case "agent-echo":

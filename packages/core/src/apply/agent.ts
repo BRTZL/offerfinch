@@ -94,9 +94,13 @@ const consents = (field: FormField) =>
 
 /** What an upload's own label must say before the model may put one of our files in it. */
 const ASKS_FOR = {
-	cv: /\b(?:cv\b|r[eé]sum[eé]|curriculum|lebenslauf|özgeçmiş)/iu,
-	cover_letter: /\b(?:cover|motivation|letter|anschreiben|ön yazı)/iu,
+	cv: /\bcv\b|\br[eé]sum[eé]|\bcurriculum vitae|lebenslauf|özgeçmiş/iu,
+	cover_letter:
+		/\bcover(?:ing)?[ -]?letter|\bmotivation(?:al)? letter|\bletter of motivation|motivationsschreiben|anschreiben|ön yazı/iu,
 };
+/** Another document, even when the label mentions one of ours ("Portfolio, if not in your CV"). */
+const OTHER_DOCUMENT =
+	/portfolio|recommendation|reference|transcript|certificate|diploma|zeugnis/i;
 
 /** A required upload that is neither the CV nor a cover letter by its label. */
 const otherFile = (field: FormField) =>
@@ -240,7 +244,11 @@ function decide(
 function aimed(action: FillAction, field: FormField): FillAction | null {
 	const text = field.kind === "text" || field.kind === "textarea";
 	if (action.kind === "file") {
-		if (field.kind !== "file" || !ASKS_FOR[action.file].test(field.label))
+		if (
+			field.kind !== "file" ||
+			!ASKS_FOR[action.file].test(field.label) ||
+			OTHER_DOCUMENT.test(field.label)
+		)
 			return null;
 	} else if (!text) return null;
 	return { ...action, ref: field.ref, label: field.label };
@@ -424,7 +432,7 @@ class PageSession {
 	}
 
 	private halt(stop: Stop): { ok: false; stop: Stop } {
-		this.log("stop", stop.message);
+		this.log("stop", this.hide(stop.message));
 		return { ok: false, stop };
 	}
 
@@ -467,11 +475,17 @@ class PageSession {
 	/** The page's own words without the values typed in it: errors may repeat them. */
 	private hide(text: string): string {
 		let out = text;
-		for (const value of this.typed)
-			out = out.replace(
-				new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"),
-				"(your value)",
-			);
+		// Longest first, so a short value never breaks up a longer one that holds it.
+		const values = [...this.typed].sort((a, b) => b.length - a.length);
+		for (const value of values) {
+			const exact = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			// "3" is hidden as a word of its own, not inside "2023".
+			const pattern =
+				value.length > 2
+					? exact
+					: `(?<![\\p{L}\\p{N}])${exact}(?![\\p{L}\\p{N}])`;
+			out = out.replace(new RegExp(pattern, "giu"), "(your value)");
+		}
 		return out;
 	}
 
@@ -675,11 +689,13 @@ class PageSession {
 				kind: "unrecognized_page",
 				message: `Opening the list "${nameOf(field)}" could send the form; it was not clicked.`,
 			};
+		// A list is searched by typing in it.
 		if (
-			(action.kind === "fill" || action.kind === "location") &&
-			action.value.length > 1
+			action.kind === "fill" ||
+			action.kind === "location" ||
+			action.kind === "combobox"
 		)
-			this.typed.add(action.value);
+			if (action.value.trim()) this.typed.add(action.value.trim());
 		const stop = await this.surface.perform(action, field);
 		if (stop) return stop;
 		const key = this.keyOf(field);
